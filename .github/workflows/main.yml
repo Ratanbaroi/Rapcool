@@ -1,4 +1,4 @@
-name: Build Rapcool APK
+name: Build RapCore APK
 
 on:
   workflow_dispatch:
@@ -26,13 +26,26 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
+      - name: Decode permanent release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/rapcore-release.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/rapcore-release.jks" >> "$GITHUB_ENV"
+            echo "Permanent release keystore loaded."
+          fi
+
+      - name: Build Signed APK
         working-directory: Rapcool
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleDebug --stacktrace
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Rapcool-debug-apk
-          path: Rapcool/app/build/outputs/apk/debug/app-debug.apk
-          
+          name: RapCore-v1.0.0
+          path: Rapcool/app/build/outputs/apk/debug/RapCore-v*.apk
